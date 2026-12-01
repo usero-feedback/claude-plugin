@@ -4,10 +4,10 @@ description:
   Work with Usero, the user feedback tool, from inside the agent. Use whenever the user mentions Usero, asks what users are saying
   or complaining about, wants to see feedback, feedback clusters or form responses, wants to file feedback, wants a GitHub,
   Linear, Jira or GitLab issue, a Shortcut story or a Trello card created from a feedback item, wants to build or edit a survey or
-  feedback form and get its public link, asks whether Intercom or app reviews are syncing, wants feedback marked resolved or
-  reopened, wants Usero events sent to n8n, Make, Zapier, PostHog or a webhook URL, or wants Usero to open or check an AI pull
-  request for a feedback item (Usero writes the PR server-side), or wants to start or schedule an AI user test. The usero MCP
-  server tools cover all of that, including GitHub issue import and form analytics.
+  feedback form and get its public link, asks whether Intercom, Notion or app reviews are syncing, wants feedback imported from a
+  Notion database, wants feedback marked resolved or reopened, wants Usero events sent to n8n, Make, Zapier, PostHog or a webhook
+  URL, or wants Usero to open or check an AI pull request for a feedback item (Usero writes the PR server-side), or wants to start
+  or schedule an AI user test. The usero MCP server tools cover all of that, including GitHub issue import and form analytics.
 ---
 
 # Usero
@@ -151,6 +151,12 @@ when it last synced: `lastSyncedAt` is the run's wall clock, `lastPolledAt` is t
 `diagnosis` says in plain words why nothing arrived (tag filter mismatch, expired token, nothing new), and `syncRuns` lists the
 last 5 runs. `sync_intercom` queues a sync now and returns at once; poll `intercom_status` until a new run appears in `syncRuns`.
 If it errors with "not connected", point the user at the client's Integrations page (OAuth connect stays in the dashboard).
+
+**"Import our Notion feedback database" / "Is Notion syncing?"** `notion_status` with the `clientId` for the connection, push
+target, import progress and the `databases` it can see. Not connected? Give the user `connectUrl` (Connect with Notion is a
+browser click). Then `set_notion_import_database` with a `dataSourceId` or the exact `databaseName`; existing rows arrive in
+batches of 25, so poll `notion_status` until `import.inProgress` is false and report `importedCount`. `sync_notion` pulls new rows
+now. The import database cannot be the push target.
 
 **"Mark these posts shipped" / "move everything about exports to Planned."** `search_board_posts` for the ids, then
 `set_board_post_status` with the `clientId`, `postIds` (up to 100) and `status` by name. Voters are emailed by default; ask the
