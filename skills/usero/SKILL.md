@@ -142,10 +142,12 @@ the default. Up to 3 run at once per client. `list_ai_user_test_schedules` shows
 session); `set_ai_user_test_schedule_paused` pauses or resumes; `delete_ai_user_test_schedule` removes one, confirming with the
 user first.
 
-**"Sync my App Store / Play reviews."** `connect_app_reviews` with the `clientId` plus `appleAppId` (numeric, optional
-`appleCountry`, default us) or `playPackageName` (at least one store id required), then poll `app_reviews_status` until the phase
-is `done`. Prod Apple syncs often report a 403 in `lastSyncError` (Apple RSS blocks Workers egress) while Play lands first; a
-Play-only connect avoids that. Disconnect stays in the dashboard.
+**"Sync my App Store / Play / Shopify App Store reviews."** `connect_app_reviews` with the `clientId` plus `appleAppId` (numeric,
+optional `appleCountry`, default us), `playPackageName` or `shopifyApp` (a Shopify app handle or its `apps.shopify.com` listing
+link); at least one is required and the call replaces the saved store ids, so pass every store the user wants. Then poll
+`app_reviews_status` until the phase is `done`. Shopify reviews keep the rating and the developer's reply. Prod Apple syncs often
+report a 403 in `lastSyncError` (Apple RSS blocks Workers egress) while Play and Shopify land first. Disconnect stays in the
+dashboard.
 
 **"Is Intercom syncing?" / "Pull my Intercom conversations now."** `intercom_status` with the `clientId` for what is connected and
 when it last synced: `lastSyncedAt` is the run's wall clock, `lastPolledAt` is the newest item's `updated_at` (the cursor),
