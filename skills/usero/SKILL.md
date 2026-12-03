@@ -222,6 +222,10 @@ report the status (a 401 means the key is wrong). Events land on the person the 
 user id to Usero `identify()` as to `posthog.identify()`; people without one are matched by email. `get_posthog` shows status and
 recent deliveries.
 
+**"Tag this changelog entry with the release."** `list_changelog_entries` (its `pullRequests` show what shipped in each entry),
+then `set_changelog_version` with the entry `id` and the version as the team writes it (`4.12.0`, `v4.12.0`); null clears it.
+Neither tool publishes or emails anyone.
+
 ## Clients and PRs
 
 **Creating a client with a repo fails unless the Usero GitHub App already has access to that repo**, which it never does for a
