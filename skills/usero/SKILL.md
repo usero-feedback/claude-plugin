@@ -258,12 +258,16 @@ npm install @usero/sdk
 
 ```ts
 import { initUseroFeedbackWidget } from '@usero/sdk'
+import { sessionReplay } from '@usero/sdk/replay'
 
-initUseroFeedbackWidget({ clientId: 'client_...' })
+initUseroFeedbackWidget({ clientId: 'client_...', plugins: [sessionReplay()] })
 ```
 
-There is also a CDN form (`<script src="https://unpkg.com/@usero/sdk">`, then `Usero.initUseroFeedbackWidget({...})`) for a plain
-HTML page with no build step. Prefer the npm package for anything bundled, and for any app that runs locally or offline.
+`get_widget_snippet` returns the exact snippets for a client. Keep `plugins: [sessionReplay()]` in: it records the session replay
+each feedback item links to, and the project's Recording setting decides whether anyone is recorded. There is also a CDN form
+(`<script src="https://unpkg.com/@usero/sdk@^1.8.0">`, then
+`Usero.initUseroFeedbackWidget({ clientId, plugins: [Usero.sessionReplay()] })`) for a plain HTML page with no build step. Prefer
+the npm package for anything bundled, and for any app that runs locally or offline.
 
 - It attaches its own shadow root to `document.body` and is not part of the React tree. Mount it once at the entry point, not
   inside a component that could remount.
