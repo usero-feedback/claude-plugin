@@ -163,6 +163,11 @@ now. The import database cannot be the push target.
 user before a large batch, pass `comment` for a note in the email, or `notifyVoters: false` to change quietly. Report `changed`,
 `unchanged` and `notFound`.
 
+**"Did shipping it solve their problem?"** Moving a post to a done status emails voters "Did this solve your problem?".
+`list_post_voters` returns each voter's `outcome` (`solved`, `not_quite` or null), `outcomeNote` and `outcomeFeedbackId` (the
+inbox item a "not quite" note became), plus `outcomes.summary` ("7 of 9 who answered say it solved their problem"). Read-only;
+voters answer from the email.
+
 **"What does the mockup on that post look like?"** `search_board_posts` returns each post's `images` (`url`, `alt`, first is the
 roadmap cover). Open the URL to look at it. Images are added in the dashboard only; there is no upload tool.
 
