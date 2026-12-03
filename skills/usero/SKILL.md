@@ -135,8 +135,9 @@ or `script`) and `access` (`{ "mode": "none" }`, `password` with a test account,
 Each run counts against the owner's monthly AI user tests; at the limit the error says when it resets, so pass that on.
 
 **"Test checkout every night at 2am."** `create_ai_user_test_schedule` with the same fields plus `hourOfDay` and `timezone` (IANA,
-ask the user's zone) and `accessMode` (`none`, `session` with `storageState`, or `inbox`; schedules never take a password). Up to
-3 run at once per client. `list_ai_user_test_schedules` shows each one's next run and why it is paused;
+ask the user's zone) and `accessMode` (`none`, `session` with `storageState`, or `inbox`; schedules never take a password). For
+"every Monday at 9am" add `cadence: "weekly"` and `dayOfWeek: "monday"`; `dayOfWeek` is required for weekly and refused for daily,
+the default. Up to 3 run at once per client. `list_ai_user_test_schedules` shows each one's next run and why it is paused;
 `update_ai_user_test_schedule` changes only the fields you pass (a fresh `storageState` resumes one paused for an expired
 session); `set_ai_user_test_schedule_paused` pauses or resumes; `delete_ai_user_test_schedule` removes one, confirming with the
 user first.
