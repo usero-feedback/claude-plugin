@@ -160,8 +160,8 @@ now. The import database cannot be the push target.
 
 **"Mark these posts shipped" / "move everything about exports to Planned."** `search_board_posts` for the ids, then
 `set_board_post_status` with the `clientId`, `postIds` (up to 100) and `status` by name. Voters are emailed by default; ask the
-user before a large batch, pass `comment` for a note in the email, or `notifyVoters: false` to change quietly. Report `changed`,
-`unchanged` and `notFound`.
+user before a large batch, pass `comment` for the reason (it goes in the email and stays on each moved post as a public team
+comment), or `notifyVoters: false` to change quietly. Report `changed`, `unchanged` and `notFound`.
 
 **"Did shipping it solve their problem?"** Moving a post to a done status emails voters "Did this solve your problem?".
 `list_post_voters` returns each voter's `outcome` (`solved`, `not_quite` or null), `outcomeNote` and `outcomeFeedbackId` (the
