@@ -94,17 +94,20 @@ end labels) plus a `textarea` follow-up and `settings: { surveyMetric: "nps" }`.
 Before handing over the `shareUrl`, check that the target site's Usero widget registers `userTest()` from
 `@usero/sdk/plugins/user-test` (React: `plugins={[sessionReplay(), userTest()]}`) and add it if missing: without it the tester
 lands on the site, nothing records, and the session closes empty. Then hand the user the `shareUrl`. Without a screener the link
-is open to anyone, no cap. To cap places ("only 10 testers"), pass `screenerFormId` (a published form with an email field,
-`create_form` makes one), `screenerMode: "auto"` and `screenerSlots: 10`: the first 10 qualified screener responses get a 48-hour
-test link, the rest are waitlisted. This works on `update_user_test` too, even after sessions exist; `get_user_test` shows
-`screener.slotsLeft`. To fix copy or settings later, `update_user_test` (task wording can change between rounds; the number and
-order of tasks only before the first session). When sessions land, `list_user_test_sessions` with `paymentStatus: "ready_to_pay"`
-to find payouts waiting (a session under half the test's minimum length is held as `incomplete` with `short_recording` instead,
-still payable by hand), `get_user_test_session` on each to review the transcript excerpt, findings and quality flag, then
-`release_payment` per session, or `reject_session` for one that did not do the tasks (no charge), confirming with the user first
-each time (name the tester and the reward). New tests ask an NPS question in the finish popup (`survey`: `ces` for ease, `csat`,
-or `none`); each session's `survey` carries the score and reason, so review the lowest scores first, and `get_user_test` gives the
-round's score. If a session's analysis failed or a transcription fix shipped, `rerun_user_test_session_analysis` re-runs it; poll
+is open to anyone, no cap. Before paying anyone, offer `run_ai_preflight` on the test: an AI tester runs the tasks on the target
+site and flags tasks or a screener that would waste paid sessions (one AI user test). It takes 5 to 15 minutes; poll
+`get_user_test` and read `aiPreflight.review.flags` and `aiPreflight.findings`, then fix the wording with `update_user_test`
+before sharing. To cap places ("only 10 testers"), pass `screenerFormId` (a published form with an email field, `create_form`
+makes one), `screenerMode: "auto"` and `screenerSlots: 10`: the first 10 qualified screener responses get a 48-hour test link, the
+rest are waitlisted. This works on `update_user_test` too, even after sessions exist; `get_user_test` shows `screener.slotsLeft`.
+To fix copy or settings later, `update_user_test` (task wording can change between rounds; the number and order of tasks only
+before the first session). When sessions land, `list_user_test_sessions` with `paymentStatus: "ready_to_pay"` to find payouts
+waiting (a session under half the test's minimum length is held as `incomplete` with `short_recording` instead, still payable by
+hand), `get_user_test_session` on each to review the transcript excerpt, findings and quality flag, then `release_payment` per
+session, or `reject_session` for one that did not do the tasks (no charge), confirming with the user first each time (name the
+tester and the reward). New tests ask an NPS question in the finish popup (`survey`: `ces` for ease, `csat`, or `none`); each
+session's `survey` carries the score and reason, so review the lowest scores first, and `get_user_test` gives the round's score.
+If a session's analysis failed or a transcription fix shipped, `rerun_user_test_session_analysis` re-runs it; poll
 `get_user_test_session`. No shell, no scripts. Sessions start without a tester name; Usero fills it when the tester says it on the
 recording (`testerNameSource: "recording"`). To set or fix one, `update_user_test_session` with `testerName` (`""` clears it); a
 typed name is never overwritten.
