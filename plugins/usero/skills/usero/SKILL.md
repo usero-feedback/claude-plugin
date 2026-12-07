@@ -102,10 +102,12 @@ order of tasks only before the first session). When sessions land, `list_user_te
 to find payouts waiting (a session under half the test's minimum length is held as `incomplete` with `short_recording` instead,
 still payable by hand), `get_user_test_session` on each to review the transcript excerpt, findings and quality flag, then
 `release_payment` per session, or `reject_session` for one that did not do the tasks (no charge), confirming with the user first
-each time (name the tester and the reward). If a session's analysis failed or a transcription fix shipped,
-`rerun_user_test_session_analysis` re-runs it; poll `get_user_test_session`. No shell, no scripts. Sessions start without a tester
-name; Usero fills it when the tester says it on the recording (`testerNameSource: "recording"`). To set or fix one,
-`update_user_test_session` with `testerName` (`""` clears it); a typed name is never overwritten.
+each time (name the tester and the reward). New tests ask an NPS question in the finish popup (`survey`: `ces` for ease, `csat`,
+or `none`); each session's `survey` carries the score and reason, so review the lowest scores first, and `get_user_test` gives the
+round's score. If a session's analysis failed or a transcription fix shipped, `rerun_user_test_session_analysis` re-runs it; poll
+`get_user_test_session`. No shell, no scripts. Sessions start without a tester name; Usero fills it when the tester says it on the
+recording (`testerNameSource: "recording"`). To set or fix one, `update_user_test_session` with `testerName` (`""` clears it); a
+typed name is never overwritten.
 
 **"Transcribe and analyse this interview / test video."** `start_research_upload` with the `clientId`, `fileName`, `mimeType` and
 `fileSize` in bytes, then PUT the file to `upload.url` with `upload.headers`
