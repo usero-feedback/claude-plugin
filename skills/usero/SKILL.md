@@ -144,10 +144,18 @@ user first.
 
 **"Sync my App Store / Play / Shopify App Store reviews."** `connect_app_reviews` with the `clientId` plus `appleAppId` (numeric,
 optional `appleCountry`, default us), `playPackageName` or `shopifyApp` (a Shopify app handle or its `apps.shopify.com` listing
-link); at least one is required and the call replaces the saved store ids, so pass every store the user wants. Then poll
-`app_reviews_status` until the phase is `done`. Shopify reviews keep the rating and the developer's reply. Prod Apple syncs often
-report a 403 in `lastSyncError` (Apple RSS blocks Workers egress) while Play and Shopify land first. Disconnect stays in the
-dashboard.
+link); at least one is required and the call replaces the saved Apple and Play ids, while `shopifyApp` adds an own Shopify app
+without removing others. Then poll `app_reviews_status` until the phase is `done`. Shopify reviews keep the rating and the
+developer's reply. Prod Apple syncs often report a 403 in `lastSyncError` (Apple RSS blocks Workers egress) while Play and Shopify
+land first. Disconnect stays in the dashboard.
+
+**"Track these Shopify apps" / "Watch my competitors' reviews."** `track_shopify_apps` with the `clientId` and `apps`, a list of
+up to 100 `{ app, role, name? }` (`app` a handle or `apps.shopify.com` link, `role` `own` or `competitor`); for a long list send
+batches of 100. Own apps' reviews go to the inbox and, on Pro or Team, a new 1 to 3 star review emails the team at once;
+competitor reviews are stored only and need Pro or Team (`needs-plan` in the result otherwise). Shopify is read through one pacer
+shared by all of Usero, about one page of 10 reviews per 50 seconds, so a big batch backfills over hours: tell the user that and
+poll `list_shopify_apps` for each app's `state` rather than waiting in a loop. `list_shopify_app_reviews` reads one app's reviews
+(`maxRating: 2` for the complaints, `since`, `limit`, `offset`); `untrack_shopify_apps` removes apps and their stored reviews.
 
 **"Is Intercom syncing?" / "Pull my Intercom conversations now."** `intercom_status` with the `clientId` for what is connected and
 when it last synced: `lastSyncedAt` is the run's wall clock, `lastPolledAt` is the newest item's `updated_at` (the cursor),
