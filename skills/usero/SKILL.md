@@ -15,7 +15,7 @@ description:
 Usero is the direct line from user to engineer.
 
 Everything goes through the `usero` MCP server's tools (`list_clients`, `search_feedback`, `get_feedback`, `create_issue`,
-`intercom_status` and so on). They return structured JSON, are scoped to the user's clients, and need no shell. Forms take typed
+`intercom_status` and so on). They return structured JSON, are scoped to the user's projects, and need no shell. Forms take typed
 fields through `create_form`, `get_form`, `update_form` and `delete_form` and return the public link, so never read Usero's source
 to find a field shape; the tool schema is the documentation.
 
@@ -35,14 +35,17 @@ sign-in, which only the user can do in the browser. Do not run `claude mcp` comm
 ## MCP tools
 
 The server lists every tool with its schema, and each description names the next step. Always start with `list_clients` unless the
-user has already given you a client id (ids start with `client_`).
+user has already given you a project id (ids start with `client_`).
+
+Usero calls each product a project; the tools still say client (`list_clients`, `create_client`, `clientId`), so a project's id is
+its `clientId`. Say "project" to the user.
 
 The `environment` argument is the environment name sent from the widget. Omit it to search every environment. The literal `no-env`
 means feedback sent without one.
 
 Resources you can pin instead of calling a tool: `usero://clients/{clientId}/clusters` and `usero://feedback/{id}`.
 
-Prompt templates the server provides (`clientId` optional; omitted means the key's only client, or pick one via `list_clients`):
+Prompt templates the server provides (`clientId` optional; omitted means the key's only project, or pick one via `list_clients`):
 `get_first_feedback`, `triage_inbox`, `fix_top_complaint`, `write_changelog_from_feedback`. A new account with no feedback yet:
 `create_form` gives a public link to share, no code needed.
 
@@ -57,11 +60,11 @@ rather than you.
 
 **"Open an issue for this."** `get_feedback` on the item (its `issues` list shows any tracker issue already linked), then
 `create_issue` with the `feedbackId`. Omit `title` and `body` for the dashboard draft, or pass your own; `tracker` is `github`,
-`linear`, `jira`, `gitlab`, `shortcut` or `trello` and defaults to the tracker selected in the client's settings. Reply with the
+`linear`, `jira`, `gitlab`, `shortcut` or `trello` and defaults to the tracker selected in the project's settings. Reply with the
 identifier (`#123`, `ENG-12`, `PROJ-123`, `group/project#12`, `sc-123` or a Trello shortLink like `AbCd1234`) and URL;
 `alreadyLinked: true` means it already had one and nothing new was created. On Linear, `customerRequest` says whether the feedback
 was also added to the issue as a Linear customer request (name and company, never the email). If the error says no tracker is
-connected, point the user at the client's Integrations page rather than retrying. The drafted body carries a Demand section when
+connected, point the user at the project's Integrations page rather than retrying. The drafted body carries a Demand section when
 the feedback's board post has 2+ votes (full on Linear, Jira, Shortcut, private repos, private GitLab projects (internal too on
 self-managed GitLab) and private Trello boards, counts only on a public repo, project or Trello board); `demand` in the result
 says whether it went in. Pass `demandDetail: "counts"` or `"none"` if the user wants less; it can never add detail.
@@ -76,15 +79,15 @@ guessing a reference.
 
 **"Mark these resolved" / "close the loop on this."** `resolve_feedback` with `id`, or `ids` for up to 50, and an optional
 `message` for the person who sent it (500 characters max). It does what the dashboard's Resolve button does: linked GitHub, Linear
-and Jira issues close, and when the client emails submitters on resolve and the item has an email, the sender gets one email
+and Jira issues close, and when the project emails submitters on resolve and the item has an email, the sender gets one email
 quoting the message, so write it to them in plain words. Report the per-id `status`: `already_resolved` was left as it was,
-`not_found` is a wrong id or another client's item, `forbidden` is a view-only role, `error` failed alone and can be retried.
+`not_found` is a wrong id or another project's item, `forbidden` is a view-only role, `error` failed alone and can be retried.
 `reopen_feedback` with the same ids undoes it and clears the message. Only the first resolve ever emails the sender, so get the
 message right the first time. After fixing a complaint yourself, resolve its items only once the fix has shipped or the user asks.
 
 **"Did that PR land?"** `get_pr_status` with the feedback id. Terminal statuses are `created`, `failed`, `blocked`. Once the PR
 merges, `merged` is true and Usero resolves the feedback itself (`resolvedByMerge: true`); there is nothing to resolve by hand. If
-`merged` is true and `feedbackResolved` is false, the client turned off **Resolve feedback when its PR merges** (Settings, Pull
+`merged` is true and `feedbackResolved` is false, the project turned off **Resolve feedback when its PR merges** (Settings, Pull
 requests) and resolves by hand, for example after a deploy.
 
 **"Create an NPS survey and give me the link."** `list_clients` if needed, then `create_form` with a `scale` field (min 0, max 10,
@@ -142,7 +145,7 @@ Each run counts against the owner's monthly AI user tests; at the limit the erro
 **"Test checkout every night at 2am."** `create_ai_user_test_schedule` with the same fields plus `hourOfDay` and `timezone` (IANA,
 ask the user's zone) and `accessMode` (`none`, `session` with `storageState`, or `inbox`; schedules never take a password). For
 "every Monday at 9am" add `cadence: "weekly"` and `dayOfWeek: "monday"`; `dayOfWeek` is required for weekly and refused for daily,
-the default. Up to 3 run at once per client. `list_ai_user_test_schedules` shows each one's next run and why it is paused;
+the default. Up to 3 run at once per project. `list_ai_user_test_schedules` shows each one's next run and why it is paused;
 `update_ai_user_test_schedule` changes only the fields you pass (a fresh `storageState` resumes one paused for an expired
 session); `set_ai_user_test_schedule_paused` pauses or resumes; `delete_ai_user_test_schedule` removes one, confirming with the
 user first.
@@ -166,7 +169,7 @@ poll `list_shopify_apps` for each app's `state` rather than waiting in a loop. `
 when it last synced: `lastSyncedAt` is the run's wall clock, `lastPolledAt` is the newest item's `updated_at` (the cursor),
 `diagnosis` says in plain words why nothing arrived (tag filter mismatch, expired token, nothing new), and `syncRuns` lists the
 last 5 runs. `sync_intercom` queues a sync now and returns at once; poll `intercom_status` until a new run appears in `syncRuns`.
-If it errors with "not connected", point the user at the client's Integrations page (OAuth connect stays in the dashboard).
+If it errors with "not connected", point the user at the project's Integrations page (OAuth connect stays in the dashboard).
 
 **"Import our Notion feedback database" / "Is Notion syncing?"** `notion_status` with the `clientId` for the connection, push
 target, import progress and the `databases` it can see. Not connected? Give the user `connectUrl` (Connect with Notion is a
@@ -199,7 +202,7 @@ rotating and the secret stay in Public Board settings. To make the board private
 
 **"How much of my plan have I used?"** `get_usage` with the `clientId` returns the owner's plan and this month's `meters` (session
 replays, AI replay analysis, AI user tests, user tests with real people, issues, draft PRs), each with `used` and `limit`.
-`limit: null` means no limit. Amounts are per account across all of the owner's clients. Feedback is always unlimited.
+`limit: null` means no limit. Amounts are per account across all of the owner's projects. Feedback is always unlimited.
 
 **"Who is on our board?" / "Send me everything we hold on this person."** `list_board_people` pages through everyone who posted,
 voted or commented, with `canEmail` (false means they unsubscribed, true only means no opt-out is on record, it is not consent)
@@ -212,7 +215,7 @@ and comments with their `state`, held and rejected included. Both need the owner
 and its replay link opens at that second.
 
 **"Set me up with Usero."** Once the user has signed in through `/mcp`, `create_client`, then `connect_github` and `check_github`.
-End by telling the user which client was created and whether GitHub is connected.
+End by telling the user which project was created and whether GitHub is connected.
 
 **"Theme this form like a warm print newsletter" (any brief).** Four steps, no dashboard:
 
@@ -247,17 +250,17 @@ recent deliveries.
 then `set_changelog_version` with the entry `id` and the version as the team writes it (`4.12.0`, `v4.12.0`); null clears it.
 Neither tool publishes or emails anyone.
 
-## Clients and PRs
+## Projects and PRs
 
-**Creating a client with a repo fails unless the Usero GitHub App already has access to that repo**, which it never does for a
+**Creating a project with a repo fails unless the Usero GitHub App already has access to that repo**, which it never does for a
 repo created moments ago:
 
 ```
 "error": "GitHub App installation does not have access to owner/repo."
 ```
 
-Leave out `repo` in `create_client` if the client only collects feedback. For PR generation, grant access at
-https://github.com/settings/installations and run it again, or connect GitHub later from the client's Integrations page.
+Leave out `repo` in `create_client` if the project only collects feedback. For PR generation, grant access at
+https://github.com/settings/installations and run it again, or connect GitHub later from the project's Integrations page.
 
 ### PR status values
 
@@ -274,7 +277,7 @@ Poll `get_pr_status` every 15 seconds until a terminal status.
 
 ## Adding the feedback widget to a project
 
-Creating a client is half of it. The client is where feedback lands; the widget is what sends it. Docs:
+Creating a project is half of it. The project is where feedback lands; the widget is what sends it. Docs:
 https://usero.io/docs/widget
 
 ```bash
@@ -288,7 +291,7 @@ import { sessionReplay } from '@usero/sdk/replay'
 initUseroFeedbackWidget({ clientId: 'client_...', plugins: [sessionReplay()] })
 ```
 
-`get_widget_snippet` returns the exact snippets for a client. Keep `plugins: [sessionReplay()]` in: it records the session replay
+`get_widget_snippet` returns the exact snippets for a project. Keep `plugins: [sessionReplay()]` in: it records the session replay
 each feedback item links to, and the project's Recording setting decides whether anyone is recorded. There is also a CDN form
 (`<script src="https://unpkg.com/@usero/sdk@^1.8.0">`, then
 `Usero.initUseroFeedbackWidget({ clientId, plugins: [Usero.sessionReplay()] })`) for a plain HTML page with no build step. Prefer

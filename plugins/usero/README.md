@@ -30,8 +30,8 @@ The plugin connects with OAuth: on first use Claude Code shows that `usero` need
 choose Authenticate, and approve the connection in the browser (a new email gets an account on the way). Claude Code stores and
 refreshes the session itself.
 
-Check `/mcp` shows `usero` connected with its tools, then try: "list my usero clients". The session acts as you: the agent sees
-every client you are a member of and nothing else.
+Check `/mcp` shows `usero` connected with its tools, then try: "list my usero projects". The session acts as you: the agent sees
+every project you are a member of and nothing else.
 
 ### Upgrading from 0.11 or earlier
 
