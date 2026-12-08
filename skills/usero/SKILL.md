@@ -7,7 +7,9 @@ description:
   feedback form and get its public link, asks whether Intercom, Notion or app reviews are syncing, wants feedback imported from a
   Notion database, wants feedback marked resolved or reopened, wants Usero events sent to n8n, Make, Zapier, PostHog or a webhook
   URL, or wants Usero to open or check an AI pull request for a feedback item (Usero writes the PR server-side), or wants to start
-  or schedule an AI user test. The usero MCP server tools cover all of that, including GitHub issue import and form analytics.
+  or schedule an AI user test. Also for Shopify app developers: tracking Shopify App Store reviews (their own and competitors'),
+  shareable review reports, uninstall reports and the merchants likely to leave, and setting up the app/uninstalled webhook line.
+  The usero MCP server tools cover all of that, including GitHub issue import and form analytics.
 ---
 
 # Usero
@@ -159,11 +161,47 @@ land first. Disconnect stays in the dashboard.
 
 **"Track these Shopify apps" / "Watch my competitors' reviews."** `track_shopify_apps` with the `clientId` and `apps`, a list of
 up to 100 `{ app, role, name? }` (`app` a handle or `apps.shopify.com` link, `role` `own` or `competitor`); for a long list send
-batches of 100. Own apps' reviews go to the inbox and, on Pro or Team, a new 1 to 3 star review emails the team at once;
-competitor reviews are stored only and need Pro or Team (`needs-plan` in the result otherwise). Shopify is read through one pacer
-shared by all of Usero, about one page of 10 reviews per 50 seconds, so a big batch backfills over hours: tell the user that and
-poll `list_shopify_apps` for each app's `state` rather than waiting in a loop. `list_shopify_app_reviews` reads one app's reviews
-(`maxRating: 2` for the complaints, `since`, `limit`, `offset`); `untrack_shopify_apps` removes apps and their stored reviews.
+batches of 100. Own apps' reviews go to the inbox and a new 1 to 3 star review emails the team at once on every plan (Free checks
+daily); competitor reviews are stored only and need Pro or Team (`needs-plan` in the result otherwise). Shopify is read through
+one pacer shared by all of Usero, about one page of 10 reviews per 50 seconds, so a big batch backfills over hours: tell the user
+that and poll `list_shopify_apps` for each app's `state` rather than waiting in a loop. `list_shopify_app_reviews` reads one app's
+reviews (`maxRating: 2` for the complaints, `since`, `limit`, `offset`); `untrack_shopify_apps` removes apps and their stored
+reviews. Track the user's own app as `own` before setting up merchants: its reviews are what Usero matches to shops.
+
+**"Make a review report for this Shopify app."** `create_review_report` with the `clientId` and `shopifyApp` (or a
+`trackedAppId`); an untracked app is tracked as a competitor and imported first. It returns the public `url` at once, but the page
+only fills in once `status` is `ready`: poll `list_review_reports` (or `get_review_report`) rather than looping, and read the
+snapshot in `get_review_report` before the user sends the link (`coverage.fullYear` false means the import covers less than 12
+months; `kind` `not-enough-reviews` means fewer than 5 reviews). `update_review_report` regenerates (weekly at most), takes the
+link down (`disabled: true`) or rotates it. Views from the project's own members are not counted.
+
+**"Tell me when a merchant uninstalls my Shopify app."** The project is the user's Shopify app. Four steps in their app's repo,
+which is usually Shopify's React Router template (setup guide: https://usero.io/docs/integrations/shopify-app):
+
+1. The widget in `app/routes/app.tsx` with the shop as the user: get `session.shop` from `authenticate.admin(request)` in the
+   loader and pass `user={{ id: shop, traits: { shop } }}` (add `shopName`, `plan` and `mrr` traits if the app knows them) plus
+   `plugins={[sessionReplay()]}`. Wrap any screen that lists orders or customers in `data-usero-mask`: replays record page text,
+   and buyer names are Shopify protected customer data.
+2. `get_shopify_setup` for the key state and the exact lines. No key yet: `rotate_shopify_key` (confirm first if a key exists, the
+   old one stops at once) and have the user put it in the app server's env as `USERO_SERVER_KEY`. Never write it to the repo or
+   send it to the browser.
+3. In `app/routes/webhooks.app.uninstalled.tsx`, add `payload` to what `authenticate.webhook(request)` returns and
+   `await shopifyUninstalled({ shop, payload, key: process.env.USERO_SERVER_KEY })` from `@usero/sdk/shopify`. It sends only the
+   shop name, plan and country, resolves within 1.5 s and never throws, so leave the handler's `return new Response()` as it is.
+4. For `shop/redact`, uncomment its subscription in `shopify.app.toml`, add `app/routes/webhooks.shop.redact.tsx` calling
+   `await shopifyRedact({ shop, key: process.env.USERO_SERVER_KEY })`, and tell the user to run `shopify app deploy`.
+
+Non-Node backends POST `{ type, shop, shopName?, shopifyPlan?, countryCode? }` to `/api/shopify/events` with
+`Authorization: Bearer <key>`; `get_shopify_setup` returns the request. To check it, the user uninstalls the app from a dev store;
+`get_shopify_setup` then shows `lastEventAt`, or `lastError` with the fix.
+
+**"Which shops look likely to leave?" / "Why did this shop uninstall?"** `list_merchants` with `filter: "likely_to_leave"` (most
+reasons first) or `"uninstalled"`; each shop carries its reasons in words with an evidence link. `get_merchant` by `merchantId` or
+`shop` for its replays, feedback, people and review matches. Quote the reasons and the feedback verbatim and name the replay to
+watch first. A review match marked `possible` is not confirmed: ask the user, then `update_merchant` with
+`reviewMatch: { reviewId, decision }`. `update_merchant` with `hidden: true` drops a shop (an agency or test store) from counts
+and emails. On Free, `list_merchants` returns only the locked counts; merchants, the uninstall email and likely to leave need Pro
+or Team. `redact_merchant` deletes a shop's replays, feedback and people for good, so confirm with the user first.
 
 **"Is Intercom syncing?" / "Pull my Intercom conversations now."** `intercom_status` with the `clientId` for what is connected and
 when it last synced: `lastSyncedAt` is the run's wall clock, `lastPolledAt` is the newest item's `updated_at` (the cursor),
@@ -308,6 +346,7 @@ the npm package for anything bundled, and for any app that runs locally or offli
 - Sign-in happens only in the browser through `/mcp`, and Claude Code holds the session. Never ask the user to paste a secret.
 - `request_ai_pr`, `create_issue`, `link_issue`, `resolve_feedback` (can email the sender and closes linked issues),
   `reopen_feedback`, `delete_form`, `delete_user_test`, `release_payment`, `reject_session`, `add_referrer` (emails the person
-  unless `sendInvite: false`), `set_referrer_disabled`, `review_referral` and `release_referral_bonus` change the user's repo,
-  tracker or data. Say what you will do and confirm before running them, unless the user already asked for exactly that action.
+  unless `sendInvite: false`), `set_referrer_disabled`, `review_referral`, `release_referral_bonus`, `rotate_shopify_key` (the old
+  key stops at once), `update_merchant` and `redact_merchant` (deletes a shop's data for good) change the user's repo, tracker or
+  data. Say what you will do and confirm before running them, unless the user already asked for exactly that action.
 - Quote users verbatim when summarising feedback. Paraphrase loses the signal the user came for.
