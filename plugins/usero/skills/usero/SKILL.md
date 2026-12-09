@@ -225,6 +225,14 @@ now. The import database cannot be the push target.
 user before a large batch, pass `comment` for the reason (it goes in the email and stays on each moved post as a public team
 comment), or `notifyVoters: false` to change quietly. Report `changed`, `unchanged` and `notFound`.
 
+**"Set up a public board."** A new project has the board off. `set_public_board` with the `clientId` and `enabled: true` turns it
+on and seeds the default statuses and categories; `boardSlug` (the part after `/b/`) and `boardName` set its URL and name. Quote
+the returned `url`. The other board tools refuse until this has run.
+
+**"Seed our board" / "Put SSO on the roadmap for January."** `search_board_posts` first so you do not duplicate a post, then
+`create_board_post` with the `clientId`, `title`, optional `description`, `status` and `category` by name and `targetMonth`
+(YYYY-MM). It posts as the team under the board name at 0 votes; `isPublic: false` keeps it off the public board.
+
 **"Did shipping it solve their problem?"** Moving a post to a done status emails voters "Did this solve your problem?".
 `list_post_voters` returns each voter's `outcome` (`solved`, `not_quite` or null), `outcomeNote` and `outcomeFeedbackId` (the
 inbox item a "not quite" note became), plus `outcomes.summary` ("7 of 9 who answered say it solved their problem"). Read-only;
@@ -266,7 +274,9 @@ End by telling the user which project was created and whether GitHub is connecte
 2. Compose one appearance object. Start from the closest preset or example and change only what the brief calls for: a texture
    (`background: { kind: "texture", color, textureId, textureStrength }`), a layout (`hero` for a landing-page feel, `focused` for
    one question at a time, `card` otherwise), a pairing (`editorial` serif, `geist`, `grotesk`, `inter`, `system`, `mono`), accent
-   and text colours as 6-digit hex. Keep `version: 1` and `typography.family`.
+   and text colours as 6-digit hex. Keep `version: 1` and `typography.family`. For a cover photo above the title (a product shot,
+   a venue, a concept render) set `headerImageUrl` to a public https PNG, JPG or WebP and describe it in `headerImageAlt`; images
+   are linked, not uploaded.
 3. `preview_form_theme` with that object. If `ok` is false, fix the blocking rows in `contrast.checks` (below 3:1 on body, input,
    error, button, or page text for hero/focused) by moving text toward black or white or changing the surface, then preview again.
    Give the user the `previewUrl` and say it lasts one hour, is not saved, and cannot be submitted.
