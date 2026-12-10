@@ -139,16 +139,16 @@ per-field completions.
 **"What did the AI user tests find?"** `list_ai_user_test_runs` for the verdicts (`clean` is the only pass), then
 `get_ai_user_test_run` on the interesting runs to read the findings.
 
-**"Run an AI user test of signup on staging."** `start_ai_user_test_run` with `name`, `targetUrl` (staging, never production),
-`taskPrompt` written as the outcome ("Sign up and create your first project", not the clicks), optional `mode` (`explore` default
-or `script`) and `access` (`{ "mode": "none" }`, `password` with a test account, `session` with a Playwright `storageState`, or
-`inbox` to let it sign itself up). Then poll `get_ai_user_test_run` every 10 seconds or so until `verdict` is not `in-flight`.
-Each run counts against the owner's monthly AI user tests; at the limit the error says when it resets, so pass that on.
+**"Run an AI user test of signup."** `start_ai_user_test_run` with `name`, `targetUrl`, `taskPrompt` written as the outcome ("Sign
+up and create your first project", not the clicks), optional `mode` (`explore` default or `script`) and `access`
+(`{ "mode": "none" }`, `password` with a test account, `session` with a Playwright `storageState`, or `inbox` to let it sign
+itself up). Then poll `get_ai_user_test_run` every 10 seconds or so until `verdict` is not `in-flight`. Each run counts against
+the owner's monthly AI user tests; at the limit the error says when it resets, so pass that on.
 
-**"Run a first-hour test on my site", "on a phone".** Pass `preset: "first-hour"` instead of `taskPrompt` (never both): a stranger
-lands on `targetUrl`, works out the product, signs up if it needs to and tries to reach first value. It defaults to inbox access
-and the name "First hour". Add `device: "phone"` for a 390 x 844 touch screen; phone runs flag layouts cut off or covered on a
-phone. Both work on `create_ai_user_test_schedule` too.
+**"Run a new visitor test on my site", "on a phone".** Pass `preset: "first-hour"` instead of `taskPrompt` (never both): a
+stranger lands on `targetUrl`, works out the product, signs up if it needs to and tries to reach first value. It defaults to inbox
+access and the name "A new visitor". Add `device: "phone"` for a 390 x 844 touch screen; phone runs flag layouts cut off or
+covered on a phone. Both work on `create_ai_user_test_schedule` too.
 
 **"Test checkout every night at 2am."** `create_ai_user_test_schedule` with the same fields plus `hourOfDay` and `timezone` (IANA,
 ask the user's zone) and `accessMode` (`none`, `session` with `storageState`, or `inbox`; schedules never take a password). For
