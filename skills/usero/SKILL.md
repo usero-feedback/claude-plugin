@@ -5,8 +5,8 @@ description:
   or complaining about, wants to see feedback, feedback clusters or form responses, wants to file feedback, wants a GitHub,
   Linear, Jira or GitLab issue, a Shortcut story or a Trello card created from a feedback item, wants to build or edit a survey or
   feedback form and get its public link, asks whether Intercom, Notion or app reviews are syncing, wants feedback imported from a
-  Notion database, wants feedback marked resolved or reopened, wants Usero events sent to n8n, Make, Zapier, PostHog or a webhook
-  URL, or wants Usero to open or check an AI pull request for a feedback item (Usero writes the PR server-side), or wants to start
+  Notion database, wants feedback marked resolved or reopened, wants Usero events sent to n8n, Make, Zapier, PostHog, Mixpanel,
+  Amplitude or a webhook URL, or wants Usero to open or check an AI pull request for a feedback item (Usero writes the PR server-side), or wants to start
   or schedule an AI user test. Also for Shopify app developers: tracking Shopify App Store reviews (their own and competitors'),
   shareable review reports, uninstall reports and the merchants likely to leave, and setting up the app/uninstalled webhook line.
   The usero MCP server tools cover all of that, including GitHub issue import and form analytics.
@@ -299,6 +299,15 @@ and `region` (`us`, `eu`, or `custom` with `host` for self-hosted PostHog or a r
 report the status (a 401 means the key is wrong). Events land on the person the app identifies, so tell the user to pass the same
 user id to Usero `identify()` as to `posthog.identify()`; people without one are matched by email. `get_posthog` shows status and
 recent deliveries.
+
+**Send Usero events to Mixpanel or Amplitude:** `set_analytics_destination` with `destination` (`mixpanel` or `amplitude`),
+`action: "connect"`, the key and `region`. Mixpanel wants the Project Token from Project Settings (not the API Secret) and `us`,
+`eu` or `in`; Amplitude wants the project API key from Settings > Projects (not the secret key) and `us` or `eu`. Connect sends
+nothing, so always follow with `send_test_analytics_event` and report its `error`: it names the wrong key or the wrong region.
+Events go on the id the app passes to Usero `identify()`, so tell the user to pass the same id as to `mixpanel.identify()` or
+`amplitude.setUserId()`. People who left only an email are skipped unless the user asks for `includeEmailOnlyPeople: true`; warn
+that it creates a second person on the email, and on Amplitude a billed tracked user. `get_analytics_destination` shows status,
+region and recent deliveries with the person each went to.
 
 **"Tag this changelog entry with the release."** `list_changelog_entries` (its `pullRequests` show what shipped in each entry),
 then `set_changelog_version` with the entry `id` and the version as the team writes it (`4.12.0`, `v4.12.0`); null clears it.
