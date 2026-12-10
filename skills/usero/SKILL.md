@@ -85,7 +85,8 @@ and Jira issues close, and when the project emails submitters on resolve and the
 quoting the message, so write it to them in plain words. Report the per-id `status`: `already_resolved` was left as it was,
 `not_found` is a wrong id or another project's item, `forbidden` is a view-only role, `error` failed alone and can be retried.
 `reopen_feedback` with the same ids undoes it and clears the message. Only the first resolve ever emails the sender, so get the
-message right the first time. After fixing a complaint yourself, resolve its items only once the fix has shipped or the user asks.
+message right the first time. User test findings and replay notes never email anyone. After fixing a complaint yourself, resolve
+its items only once the fix has shipped or the user asks.
 
 **"Did that PR land?"** `get_pr_status` with the feedback id. Terminal statuses are `created`, `failed`, `blocked`. Once the PR
 merges, `merged` is true and Usero resolves the feedback itself (`resolvedByMerge: true`); there is nothing to resolve by hand. If
